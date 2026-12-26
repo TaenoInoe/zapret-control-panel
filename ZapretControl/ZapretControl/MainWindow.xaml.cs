@@ -54,6 +54,7 @@ public partial class MainWindow : Window
     private bool _captureMode;
     private bool _initialized;
     private bool _initializing;
+    private bool _restoreRequested;
     private bool _exiting;
     private bool _explicitExit;
     private bool _hiding;
@@ -235,7 +236,15 @@ public partial class MainWindow : Window
         Navigate(NavOrder[next]);
     }
 
-    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e) => await InitializeAsync();
+
+    /// <summary>Tray start: run the regular initialization without ever presenting the window.</summary>
+    public void BeginHiddenStartup()
+    {
+        Dispatcher.BeginInvoke(new Action(async () => await InitializeAsync()));
+    }
+
+    public async Task InitializeAsync()
     {
         if (_initialized) return;
         _initialized = true;
@@ -273,7 +282,7 @@ public partial class MainWindow : Window
         _poll = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _poll.Tick += (_, _) => PollStatus();
         _poll.Start();
-        if (HasArg("--minimized") && _host.Bypass.Settings.StartMinimized) HideToTray();
+        if (HasArg("--minimized") && _host.Bypass.Settings.StartMinimized && !_restoreRequested) HideToTray();
         _ = CheckAppUpdatesInBackgroundAsync();
         _ = RecoverTelegramAutostartAsync();
         if (HasArg("--tray-preview")) _ = ShowTrayPreviewAsync();
@@ -1219,7 +1228,6 @@ public partial class MainWindow : Window
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         ShowInTaskbar = false;
         Hide();
-        Opacity = 1;
         }
         finally { _hiding = false; }
     }
@@ -1227,6 +1235,7 @@ public partial class MainWindow : Window
     public void RestoreFromTray()
     {
         if (_exiting) return;
+        _restoreRequested = true;
         if (!IsVisible) { ShowInTaskbar = true; Show(); }
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();

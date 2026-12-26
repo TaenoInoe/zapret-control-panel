@@ -62,14 +62,13 @@ public partial class App : Application
         }) { IsBackground = true, Name = "ZapretControl.SingleInstance" };
         _showListener.Start();
         // Cold-boot scheduled task starts with --minimized. MainWindow initializes asynchronously in Loaded
-        // (scheduled-task migration, service check), which can block the UI thread before WPF paints its first frame.
-        // Do not present an unpainted black window during that work: keep the startup-only window fully transparent,
-        // inactive and off the taskbar; HideToTray restores Opacity before hiding it for the rest of the session.
+        // (scheduled-task migration, service check), which can take a long time or stall during boot.
+        // A tray start must never call Show() before that work completes: WPF would present an unpainted window.
+        // Initialize without presenting any HWND; the NotifyIcon is already created by the constructor.
         if (StartupRegistration.ShouldStartHidden(Host.Bypass.Settings.StartMinimized, e.Args))
         {
-            window.Opacity = 0;
-            window.ShowInTaskbar = false;
-            window.ShowActivated = false;
+            window.BeginHiddenStartup();
+            return;
         }
         window.Show();
     }

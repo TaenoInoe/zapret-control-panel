@@ -19,7 +19,7 @@ public static class StartupRegistration
     /// <summary>True when the elevated logon task is registered for this user.</summary>
     public static bool IsEnabled() => IsTaskRegistered();
 
-    /// <summary>Tray-only launch requested by the logon task. Must never present the WPF window before initialization.</summary>
+    /// <summary>Tray-only launch requested by the logon task. Must initialize without presenting the WPF window.</summary>
     public static bool ShouldStartHidden(bool startMinimized, IEnumerable<string> args)
         => startMinimized && args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase));
 
